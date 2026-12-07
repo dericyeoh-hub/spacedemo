@@ -1,0 +1,30 @@
+{
+  "name": "huanyu-solar-demo",
+  "version": "1.0.0",
+  "description": "离线可运行的三维太阳系、四季与交食演示",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dericyeoh-hub/spacedemo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/dericyeoh-hub/spacedemo/issues"
+  },
+  "homepage": "https://github.com/dericyeoh-hub/spacedemo#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

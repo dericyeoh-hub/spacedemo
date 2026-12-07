@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05080f" />
+    <meta name="description" content="可交互的三维太阳系演示：九大行星、主要卫星、昼夜、四季、日食与月食。" />
+    <title>寰宇 · 太阳系与交食演示</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='10' fill='%23ffc778'/%3E%3Cellipse cx='32' cy='32' rx='27' ry='12' fill='none' stroke='%237db7ff' stroke-width='3' transform='rotate(-25 32 32)'/%3E%3Ccircle cx='55' cy='21' r='4' fill='%237db7ff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="三维太阳系场景"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <button id="brand-reset" class="brand" aria-label="返回太阳系全景">
+          <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="7" fill="currentColor" />
+            <ellipse cx="24" cy="24" rx="20" ry="8.5" stroke="currentColor" stroke-width="1.4" transform="rotate(-24 24 24)" />
+            <circle cx="40" cy="15" r="2.6" fill="#9cc9ff" />
+          </svg>
+          <span class="brand-copy">
+            <strong>寰宇</strong>
+            <small>SOLAR SYSTEM</small>
+          </span>
+        </button>
+
+        <nav class="mode-tabs" aria-label="演示模式">
+          <button class="mode-tab active" data-mode="system" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-28 12 12)"/><circle cx="19" cy="7" r="1" fill="currentColor" stroke="none"/></svg>
+            太阳系
+          </button>
+          <button class="mode-tab" data-mode="seasons" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+            一年四季
+          </button>
+          <button class="mode-tab" data-mode="eclipse" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="15.5" cy="9.5" r="7" fill="var(--panel)" stroke="none"/><path d="M4 18c4 1 11 1 16-1"/></svg>
+            日食 / 月食
+          </button>
+        </nav>
+
+        <div class="top-actions">
+          <button id="mobile-planets" class="icon-button mobile-only" title="天体导航" aria-label="天体导航">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/><path d="m8 7 8 4M8 17l8-4"/></svg>
+          </button>
+          <button id="mobile-info" class="icon-button mobile-only" title="显示资料" aria-label="显示资料">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>
+          </button>
+          <button id="about-button" class="about-button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>
+            说明与数据
+          </button>
+        </div>
+      </header>
+
+      <aside id="planet-nav" class="planet-nav glass" aria-label="天体列表">
+        <div class="panel-heading">
+          <span>天体导航</span>
+          <small>9 颗行星 · 21 颗卫星</small>
+        </div>
+        <div id="planet-list" class="planet-list"></div>
+        <div class="display-options">
+          <label><input id="toggle-orbits" type="checkbox" checked /><span>轨道线</span></label>
+          <label><input id="toggle-labels" type="checkbox" checked /><span>名称</span></label>
+          <label><input id="toggle-moons" type="checkbox" checked /><span>卫星</span></label>
+        </div>
+      </aside>
+
+      <aside id="info-panel" class="info-panel glass" aria-live="polite">
+        <button id="close-info" class="close-info icon-button" aria-label="关闭资料">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <div id="info-content"></div>
+      </aside>
+
+      <div class="view-tools glass">
+        <button id="zoom-in" class="icon-button" title="放大" aria-label="放大">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="zoom-out" class="icon-button" title="缩小" aria-label="缩小">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14"/></svg>
+        </button>
+        <span class="tool-divider"></span>
+        <button id="reset-view" class="icon-button" title="重置视角" aria-label="重置视角">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 11a8 8 0 1 1 2.3 6.7M4 5v6h6"/></svg>
+        </button>
+      </div>
+
+      <div id="mode-overlay" class="mode-overlay" hidden></div>
+      <div class="legend">
+        <strong>轨道示意 · 非精密星历</strong>
+        天体大小、轨道与卫星距离经过视觉压缩
+        <span class="scale-badge">周期与轴倾角采用近似真实数据</span>
+      </div>
+      <div id="gesture-hint" class="gesture-hint">拖拽旋转 · 滚轮缩放 · 点击天体查看详情</div>
+
+      <div class="time-bar glass" role="group" aria-label="时间控制">
+        <button id="play-toggle" class="play-button" title="暂停（空格）" aria-label="暂停模拟">
+          <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>
+          <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden><path d="M8 5.5v13a1 1 0 0 0 1.52.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+        </button>
+        <div class="date-block">
+          <span class="control-label">模拟日期</span>
+          <time id="sim-date">—</time>
+        </div>
+        <span class="time-divider"></span>
+        <div class="speed-control">
+          <div class="speed-readout"><span class="control-label">时间流速</span><output id="speed-label">1 日 / 秒</output></div>
+          <input id="speed-range" type="range" min="-1" max="3" step="0.05" value="0" aria-label="时间流速，十分之一至一千日每秒" />
+        </div>
+        <button id="today-button" class="today-button" title="回到当前真实日期">回到今天</button>
+      </div>
+
+      <div id="loading" class="loading-screen">
+        <div class="loading-orbit"><span></span></div>
+        <strong>正在构建太阳系</strong>
+        <p id="loading-progress">载入行星表面与光照…</p>
+      </div>
+
+      <dialog id="about-dialog" class="about-dialog glass">
+        <button id="close-about" class="close-info icon-button" aria-label="关闭说明">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <p class="eyebrow">ABOUT THIS MODEL</p>
+        <h2>真实数据与视觉边界</h2>
+        <div class="about-section">
+          <h3>哪些部分按真实比例？</h3>
+          <p>公转与自转周期、黄赤交角、卫星运行方向和太阳光照方向采用近似真实数据。行星位置使用平均经度与圆轨道推算，不是精密星历；未计入轨道偏心率、摄动和岁差。</p>
+        </div>
+        <div class="about-section">
+          <h3>哪些部分为了可见而压缩？</h3>
+          <p>若把太阳、行星和轨道距离按同一尺度显示，行星会小到几乎不可见。因此本演示分别压缩了天体大小、轨道间距和卫星距离。太阳、行星与卫星之间的尺寸也不能直接互相比较。交食场景的距离与影子长度同样经过放大。</p>
+        </div>
+        <div class="about-section">
+          <h3>纹理与资料</h3>
+          <p>太阳、行星、月球、地球夜光与银河使用公开 planetary maps，主要来自 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a>、NASA / JPL 与 <a href="https://threejs.org/examples/" target="_blank" rel="noreferrer">Three.js 示例</a>。未获得完整实测全球地图的卫星采用程序化近似外观，冥王星使用公开近似贴图，并在对应资料中标注；它们不是精确地貌图。</p>
+          <p>基础参数参考 <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noreferrer">NASA Planetary Fact Sheet</a> 与 <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noreferrer">NASA JPL Solar System Dynamics</a>。冥王星在现代分类中属于矮行星，这里保留“九大行星”的传统陈列方式。</p>
+        </div>
+        <div class="about-section">
+          <h3>操作</h3>
+          <p>拖拽旋转视角，滚轮或双指缩放，右键拖拽平移。点击行星或卫星查看资料并跟随；空格暂停 / 继续，Esc 取消跟随。交食模式可拖动“偏离交点”滑块，观察全食、偏食与无交食的几何条件。</p>
+        </div>
+        <p class="build-note">单文件离线演示 · 所有纹理与脚本均已打包到 HTML</p>
+      </dialog>
+
+      <div id="toast" class="toast" role="status"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
